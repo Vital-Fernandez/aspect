@@ -15,17 +15,17 @@ def gaussian_model(x, amp, center, sigma):
 
 
 
-def monte_carlo_expansion(flux_array, err_array, n_mc, n_pixels):
+def monte_carlo_expansion(flux_array, err_array, n_mc, n_pixels, dtype=np.float64):
 
     # Get the noise parameter from the observations uncertainty on a constant scalar
     noise_scale = err_array if np.isscalar(err_array) else err_array[:, -n_pixels:][..., None]
 
     # Generate error matrix only for the flux features
-    noise_array = np.empty((flux_array.shape[0], flux_array.shape[1], n_mc))
+    noise_array = np.empty((flux_array.shape[0], flux_array.shape[1], n_mc), dtype=dtype)
     noise_array[:, -n_pixels:] = np.random.normal(0, noise_scale, size=(flux_array.shape[0], n_pixels, n_mc))
 
     # Add noise to observation for (intervals, max_box_size + scale_features, monte_carlo_steps array)
-    mc_flux = flux_array[:, :, np.newaxis] + noise_array
+    mc_flux = flux_array.astype(dtype, copy=False)[:, :, np.newaxis] + noise_array
 
     return mc_flux
 
