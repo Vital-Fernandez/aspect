@@ -1,6 +1,7 @@
 import os
 import time
 import logging
+from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from aspect.io import read_trained_model, cfg, Aspect_Error, _MODEL_FOLDER
 from aspect.tools import monte_carlo_expansion, white_noise_scale, scale_min_max
@@ -293,10 +294,10 @@ class ModelManager:
         n_spec, n_rows, n_mc = pred_matrix.shape
         n_bins = model.n_categories if model.n_categories > 1 else model.n_categories + 12
 
-        # Count the categories per spectrum and box position with a flattened bincount (n_spectra, n_rows, n_bins)
-        idcs_bins = pred_matrix.astype(np.int64) + (np.arange(n_spec * n_rows) * n_bins).reshape(n_spec, n_rows, 1)
-        count_categories = np.bincount(idcs_bins.ravel(), minlength=n_spec * n_rows * n_bins)
-        count_categories = count_categories.reshape(n_spec, n_rows, n_bins)
+        # Count the categories per spectrum and box position (n_spectra, n_rows, n_bins) one category at a time
+        count_categories = np.empty((n_spec, n_rows, n_bins), dtype=np.uint8 if n_mc < 256 else np.int64)
+        for category in range(n_bins):
+            count_categories[:, :, category] = (pred_matrix == category).sum(axis=2)
 
         # Exclude white-noise regions from review:
         if exclude_continuum:
@@ -445,28 +446,32 @@ class ComponentsDetector:
 
         return pred_arr, conf_arr
 
-    def row_bytes(self):
+    def n_cores(self):
+
+        # Cores assigned to the analysis (scikit-learn convention for n_jobs)
+        n_jobs = self.model_mgr.medium.predictor.n_jobs
+
+        return 1 if n_jobs is None else (n_jobs if n_jobs > 0 else os.cpu_count() + 1 + n_jobs)
+
+    def row_bytes(self, n_jobs):
 
         # Peak bytes per Monte-Carlo row measured on the random forest classifier: ~350 for the cube copies plus
         # ~50 per core, since each prediction thread allocates its own working arrays
-        n_jobs = self.model_mgr.medium.predictor.n_jobs
-        n_jobs = 1 if n_jobs is None else (n_jobs if n_jobs > 0 else os.cpu_count() + 1 + n_jobs)
-
         return 350 + 50 * n_jobs
 
     def spectrum_memory(self, n_pix):
 
-        # Without chunks the whole cube is in memory, otherwise only the prediction matrix and its review (~17 bytes)
+        # Without chunks the whole cube is in memory, otherwise only the prediction matrix and its review (~3 bytes)
         n_rows = n_pix - self.model_mgr.medium.b_pixels
-        bytes_row = self.row_bytes() if self.model_mgr.chunk_rows is None else 17
+        bytes_row = self.row_bytes(self.n_cores()) if self.model_mgr.chunk_rows is None else 3
 
         return n_rows * self.model_mgr.n_mc * bytes_row
 
     def chunk_memory(self):
 
-        # Fixed memory of the Monte-Carlo cube for one chunk of rows
+        # Fixed memory of the Monte-Carlo cubes: one chunk of rows per core, each predicted on a single core
         chunk_rows = self.model_mgr.chunk_rows
-        return 0 if chunk_rows is None else chunk_rows * self.model_mgr.n_mc * self.row_bytes()
+        return 0 if chunk_rows is None else self.n_cores() * chunk_rows * self.model_mgr.n_mc * self.row_bytes(1)
 
     def batch_size(self, n_pix, memory):
 
@@ -515,18 +520,34 @@ class ComponentsDetector:
         # Rows treated per prediction call: the Monte-Carlo cube is only built for each chunk
         n_rows = data_enbox.shape[0]
         chunk_rows = n_rows if (keep_cube or self.model_mgr.chunk_rows is None) else self.model_mgr.chunk_rows
+        starts = range(0, n_rows, chunk_rows)
+
+        # Split the cores between the chunks treated in parallel and the random forest
+        n_cores = self.n_cores()
+        n_threads = min(n_cores, len(starts))
+
+        # One seed per chunk, drawn before the threads start so the results are reproducible
+        seeds = np.random.randint(2**31, size=len(starts))
 
         pred_matrix = np.empty((n_rows, n_mc), dtype=np.int8)
-        y_cube = None
-        for start in range(0, n_rows, chunk_rows):
+
+        def treat_chunk(start, seed):
             idcs_chunk = slice(start, start + chunk_rows)
             err_chunk = err_enbox if np.isscalar(err_enbox) else err_enbox[idcs_chunk]
             y_chunk = monte_carlo_expansion(data_enbox[idcs_chunk], err_chunk, n_mc, model.b_pixels,
-                                            self.model_mgr.dtype)
-            pred_matrix[idcs_chunk] = self.run(y_chunk, model)
-            y_cube = y_chunk if keep_cube else None
+                                            self.model_mgr.dtype, seed=seed)
+            pred_matrix[idcs_chunk] = self.run(y_chunk, model)  # Each chunk writes its own rows
+            return y_chunk if keep_cube else None
 
-        return y_cube, pred_matrix.reshape(data_arr.shape[0], -1, n_mc)
+        previous_jobs = model.predictor.n_jobs
+        model.predictor.n_jobs = max(1, n_cores // n_threads)
+        try:
+            with ThreadPoolExecutor(n_threads) as pool:
+                cubes = list(pool.map(treat_chunk, starts, seeds))
+        finally:
+            model.predictor.n_jobs = previous_jobs
+
+        return cubes[-1], pred_matrix.reshape(data_arr.shape[0], -1, n_mc)
 
     def run(self, data_arr, model):
 
