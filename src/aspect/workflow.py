@@ -1,6 +1,9 @@
+import logging
+
+_logger = logging.getLogger('aspect')
+
 import os
 import time
-import logging
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from aspect.io import read_trained_model, cfg, Aspect_Error, _MODEL_FOLDER
@@ -11,8 +14,8 @@ from pathlib import Path
 
 CHOICE_DM = np.array(cfg['decision_matrices']['choice'])
 TIME_DM = np.array(cfg['decision_matrices']['time'])
-_logger = logging.getLogger('aspect')
 DEFAULT_MODEL_ADDRESS = _MODEL_FOLDER/cfg['models'][cfg['metadata']['default_model']]
+
 
 def flux_to_image(flux_array, approximation, model_2D):
 
@@ -49,7 +52,7 @@ def unpack_spec_flux(spectrum, rest_wl_lim):
     # Limit to region if requested # TODO warning negative entries
     if rest_wl_lim is not None:
         wave_rest = spectrum.wave_rest.data
-        pixel_mask = pixel_mask | ~((wave_rest > rest_wl_lim[0]) & (wave_rest < rest_wl_lim[1]))
+        pixel_mask = pixel_mask & (wave_rest > rest_wl_lim[0]) & (wave_rest < rest_wl_lim[1])
 
     # Extract flux and error arrays and invert the mask for location of the valid data indeces
     wave_arr = spectrum.wave.data[pixel_mask]
@@ -216,76 +219,6 @@ class ModelManager:
         y_pred = self.medium.predictor.predict(y_pred).reshape(-1, 100)
 
         return y_pred
-
-    def review_prediction(self, x_arr, y_arr, pred_matrix, model, exclude_continuum, plot_steps=True):
-
-        if model.n_categories > 1:
-            count_categories = np.apply_along_axis(np.bincount, axis=1, arr=pred_matrix, minlength=self.medium.n_categories)
-        else:
-            count_categories = np.apply_along_axis(np.bincount, axis=1, arr=pred_matrix, minlength=self.medium.n_categories + 12)
-
-        # Exclude white-noise regions from review:
-        if exclude_continuum:
-            idcs_detection = np.flatnonzero(count_categories[:, 1] < self.white_noise_maximum)
-        else:
-            idcs_detection = np.arange(pred_matrix.shape[0])
-
-        # Containers for total
-        pred_arr = np.zeros(pred_matrix.shape[0] + model.b_pixels)
-        conf_arr = np.zeros(pred_matrix.shape[0] + model.b_pixels)
-
-        self.seg_pred = np.zeros(self.medium.b_pixels, dtype=np.int64)
-        self.seg_conf = np.zeros(self.medium.b_pixels, dtype=np.int64)
-
-        for idx in idcs_detection:
-
-            # Get segment arrays
-            self.seg_pred[:] = pred_arr[idx:idx + self.medium.b_pixels]
-            self.seg_conf[:] = conf_arr[idx:idx + self.medium.b_pixels]
-
-            # Count
-            counts = count_categories[idx, :]
-            idcs_categories = counts > self.detection_min
-
-            # Choice selection
-            out_type, out_confidence = detection_evaluation(counts, idcs_categories)
-
-            # Time detection
-            idcs_pred, new_pred, new_conf = detection_revision(self.seg_pred, self.medium.b_pixels, out_type,
-                                                               out_confidence)
-
-            # Only pass if more than half
-            # half_check = idcs_pred[5:].sum() > 6
-            half_check = np.all(idcs_pred[3:9])
-            if half_check:
-                idcs_pred = np.flatnonzero(idcs_pred)
-                self.seg_pred[idcs_pred] = new_pred[idcs_pred]
-                self.seg_conf[idcs_pred] = new_conf[idcs_pred]
-            else:
-                self.seg_pred[:] = pred_arr[idx:idx + self.medium.b_pixels]
-                self.seg_conf[:] = conf_arr[idx:idx + self.medium.b_pixels]
-
-            if plot_steps:
-                plot_comps_detect(x_arr, y_arr, self.medium.b_pixels,
-                                  idx, counts, self.medium,
-                                  new_pred[0],
-                                  pred_arr[idx:idx + self.medium.b_pixels],
-                                  self.seg_pred[:])
-
-                # plot_comps_detect(x_arr[idx:idx + self.medium.b_pixels],
-                #                   y_arr[idx, -self.medium.b_pixels:, 0],
-                #                   idx, counts, self.medium,
-                #                   new_pred[0],
-                #                   pred_arr[idx:idx + self.medium.b_pixels],
-                #                   self.seg_pred[:])
-
-
-            # Assign new categories and confidence
-            pred_arr[idx:idx + self.medium.b_pixels] = self.seg_pred[:]
-            conf_arr[idx:idx + self.medium.b_pixels] = self.seg_conf[:]
-
-        return pred_arr, conf_arr
-
 
     def review_prediction_matrix(self, x_arr, y_arr, pred_matrix, model, exclude_continuum=False, plot_steps=False):
 
@@ -604,32 +537,5 @@ class SpectrumDetector(ComponentsDetector):
             self.pred_arr = np.zeros(self._spec.flux.size, dtype=np.int64)
             self.conf_arr = np.zeros(self._spec.flux.size, dtype=np.int64)
             self.pred_arr[idcs_data], self.conf_arr[idcs_data] = pred_arr[0], conf_arr[0]
-
-        return
-
-    def plot_steps(self, y_norm, idx, counts, idcs_categories, out_type, out_confidence, old_pred, old_conf,
-                   idcs_pred, new_pred, new_conf):
-
-        x_arr = self._spec.wave_rest.data[~self._spec.wave_rest.mask]
-        x_sect = x_arr[idx:idx+y_norm.shape[0]]
-        print(f'Idx "{idx}"; counts: {counts}; Output: {model_mgr.number_feature_dict[out_type]} ({out_type})')
-
-        colors_old = [cfg['colors'][model_mgr.number_feature_dict[val]] for val in old_pred]
-        colors_new = [cfg['colors'][model_mgr.number_feature_dict[val]] for val in self.seg_pred]
-
-        fig, ax = plt.subplots()
-        color_detection = cfg['colors'][model_mgr.number_feature_dict[out_type]]
-        ax.step(x_sect, y_norm[:,0], where='mid', color=color_detection, label='Out detection')
-        ax.scatter(x_sect, np.zeros(x_sect.size), color=colors_old, label='Old prediction')
-        ax.scatter(x_sect, np.ones(x_sect.size), color=colors_new, label='New prediction')
-        ax.set_xlabel(r'Wavelength $(\AA)$')
-
-        ax_secondary = ax.twinx()  # Creates a twin y-axis on the right
-        ax_secondary.set_ylim(ax.get_ylim())  # Match the primary y-axis limits
-        ax_secondary.set_yticks([0, 0.5, 1])  # Custom tick positions
-        ax_secondary.set_yticklabels(['Previous\nClassification', 'Present\nClassification', 'Output\nClassification'])
-
-        plt.tight_layout()
-        plt.show()
 
         return

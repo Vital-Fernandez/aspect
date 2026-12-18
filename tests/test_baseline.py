@@ -20,6 +20,8 @@ BASELINE_FOLDER = Path(__file__).parent / 'baseline'
 # Redshift key configuration of examples/synthetic_sample/2_detect_synthetic_sample.py
 REF_LINES = ['H1_1216A', 'H1_4340A', 'H1_4861A', 'O3_4959A', 'O3_5007A', 'H1_6563A', 'S3_9530A',
              'He1_10832A', 'H1_12822A', 'H1_18756A', 'H1_26259A']
+REF_WAVES = np.array([1215.67, 4340.396, 4861.25, 4958.835, 5006.77, 6562.7, 9530.4, 10832.057, 12821.59, 18756.13,
+                      26258.67])  # Rest wavelengths (angstroms) from the LiMe lines database
 ZKEY_CONF = dict(z_min=0.1, z_max=15, delta_z=0.005, band_vsigma=140, map_band_R={250: ['H1_4861A', 'O3_4959A']},
                  tolerance=0.05)
 
@@ -46,15 +48,6 @@ def baseline():
 
 
 @pytest.fixture(scope='module')
-def lines():
-
-    lime = pytest.importorskip('lime')
-    lines_df = lime.lines_frame(line_list=REF_LINES)
-
-    return lines_df.wavelength.to_numpy(), lines_df.index.to_numpy()
-
-
-@pytest.fixture(scope='module')
 def detection(baseline):
 
     # One detection run on the whole sample with the example script settings, shared by the tests
@@ -70,27 +63,28 @@ def detection(baseline):
     return detector
 
 
-def run_zkey(baseline, lines, pred_arr, flux=None):
+def run_zkey(baseline, pred_arr, flux=None):
 
     flux = baseline['flux'] if flux is None else flux
-    return redshift_key(baseline['wave'], flux, pred_arr, lines[0], line_labels=lines[1], **ZKEY_CONF)
+    return redshift_key(baseline['wave'], flux, pred_arr, REF_WAVES, line_labels=np.array(REF_LINES),
+                        **ZKEY_CONF)
 
 
 # --------------------------------------------------- Redshift key ---------------------------------------------------
 
-def test_zkey_reproduces_baseline(baseline, lines):
+def test_zkey_reproduces_baseline(baseline):
 
-    z_flux, z_pixel, z_flag = run_zkey(baseline, lines, baseline['pred_arr'])
+    z_flux, z_pixel, z_flag = run_zkey(baseline, baseline['pred_arr'])
 
     np.testing.assert_array_equal(z_flux, baseline['z_flux'])
     np.testing.assert_array_equal(z_pixel, baseline['z_pixel'])
     np.testing.assert_array_equal(z_flag, baseline['z_flag'])
 
 
-def test_zkey_single_spectrum_matches_matrix(baseline, lines):
+def test_zkey_single_spectrum_matches_matrix(baseline):
 
     for i in (0, 50, 99):
-        z_flux, z_pixel, z_flag = run_zkey(baseline, lines, baseline['pred_arr'][i], baseline['flux'][i])
+        z_flux, z_pixel, z_flag = run_zkey(baseline, baseline['pred_arr'][i], baseline['flux'][i])
 
         assert np.isscalar(z_flux) and np.isscalar(z_pixel)
         assert z_flag == baseline['z_flag'][i]
@@ -106,11 +100,11 @@ def test_zkey_accuracy(baseline):
         assert np.mean(np.isclose(z_pred, baseline['z_true'], rtol=0.05, atol=0)) >= 0.95
 
 
-def test_zkey_no_lines(baseline, lines):
+def test_zkey_no_lines(baseline):
 
     # A spectrum without line components has no redshift and flag 0
     pred_arr = np.full(baseline['wave'].size, 2)
-    z_flux, z_pixel, z_flag = run_zkey(baseline, lines, pred_arr, baseline['flux'][0])
+    z_flux, z_pixel, z_flag = run_zkey(baseline, pred_arr, baseline['flux'][0])
 
     assert np.isnan(z_flux) and np.isnan(z_pixel) and z_flag == 0
 
@@ -132,9 +126,9 @@ def test_detection_matches_baseline(baseline, detection):
     np.testing.assert_array_equal(detection.conf_arr, baseline['conf_arr'])
 
 
-def test_detection_redshifts_match_baseline(baseline, lines, detection):
+def test_detection_redshifts_match_baseline(baseline, detection):
 
-    z_flux, z_pixel, z_flag = run_zkey(baseline, lines, detection.pred_arr)
+    z_flux, z_pixel, z_flag = run_zkey(baseline, detection.pred_arr)
 
     np.testing.assert_array_equal(z_flux, baseline['z_flux'])
     np.testing.assert_array_equal(z_pixel, baseline['z_pixel'])
