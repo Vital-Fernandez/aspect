@@ -1,7 +1,7 @@
 import importlib
 import numpy as np
 import joblib
-import toml
+import tomlkit
 from matplotlib import pyplot as plt
 from sklearn.model_selection import cross_val_score, cross_val_predict
 from sklearn.metrics import confusion_matrix
@@ -13,6 +13,29 @@ from time import time
 from pathlib import Path
 from .io import cfg as aspect_cfg
 from matplotlib.colors import LogNorm
+
+
+def to_toml_types(value):
+
+    # tomlkit only takes plain Python types: convert the numpy ones and discard the None entries (TOML has no null)
+    if isinstance(value, dict):
+        return {key: to_toml_types(item) for key, item in value.items() if item is not None}
+
+    if isinstance(value, (list, tuple)):
+        return [to_toml_types(item) for item in value]
+
+    if isinstance(value, (np.ndarray, np.generic)):
+        return value.tolist()
+
+    return str(value) if isinstance(value, Path) else value
+
+
+def save_toml(file_address, output_dict):
+
+    with open(file_address, 'w') as f:
+        tomlkit.dump(to_toml_types(output_dict), f)
+
+    return
 
 
 def get_training_test_sets(x_arr, y_arr, test_fraction, n_pixel_features=None, n_scale_features=None, random_state=None, classification=True):
@@ -125,8 +148,7 @@ def components_trainer(model_label, x_arr, y_arr, fit_cfg, list_labels, output_f
         toml_path = output_folder/f'{model_label}.toml'
         output_dict = {'resuts': {'f1':f1, 'precision':pres, 'Recall':recall, 'confusion_matrix':conf_matrix_test,
                                   'fit_time': end_time}, 'properties': fit_cfg,}
-        with open(toml_path, 'w') as f:
-            toml.dump(output_dict, f)
+        save_toml(toml_path, output_dict)
 
     else:
 
@@ -212,8 +234,7 @@ def components_trainer(model_label, x_arr, y_arr, fit_cfg, list_labels, output_f
         plt.show()
 
 
-        with open(toml_path, 'w') as f:
-            toml.dump(output_dict, f)
+        save_toml(toml_path, output_dict)
 
 
     return

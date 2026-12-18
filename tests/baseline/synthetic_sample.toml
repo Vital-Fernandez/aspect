@@ -1,0 +1,37 @@
+[sample]
+seed = 2026                             # random generator seed (reproducibility)
+z_bins = [1, 11]                        # redshift limits, split into one-unit bins: [1,2), [2,3), ..., [10,11)
+n_per_bin = 10                          # target number of spectra per redshift bin
+batch_size = 100_000                    # objects drawn at each iteration
+max_objects = 2_000_000                 # stop drawing after this many objects even if some bins are not complete
+
+[lines]
+list = ['H1_1216A', 'H1_4340A', 'H1_4861A', 'O3_4959A', 'O3_5007A', 'H1_6563A',
+        'S3_9530A', 'He1_10832A', 'H1_12822A', 'H1_18756A', 'H1_26259A']
+ref_line = 'H1_4861A'                                   # emissivities and extinction are normalized by this line
+snr_min = 10                                            # minimum S/N = peak amplitude / continuum sigma for a line to be present
+min_lines = 2                                           # minimum number of present lines for an object to be included
+
+pyneb_wave = {He1_10832A = 10830}
+pyneb_levels = {H1_1216A = [2, 1]}                      # Lyman alpha: upper and lower levels
+
+[physics]
+temp = {mean = 15000.0, std = 2000.0, min = 5000.0}     # electron temperature (K): normal, resampled below min
+den = {std = 150.0, min = 1.0}                          # electron density (cm^-3): half-normal, resampled below min
+cHbeta = {std = 0.5}                                    # logarithmic extinction at Hbeta: half-normal
+extinction = {law = 'CCM89', R_V = 3.1}                 # Extinction law    
+
+abund_solar = {O3 = 8.69, S3 = 7.12}            # Metal ionic abundances in 12 + log(X/H) (Asplund et al. 2009) 
+abund_fraction = [0.05, 0.5]                    # Limits for distribution of solar abundance fraction
+He1 = [0.07, 0.10]                              # He+/H+ abundance (linear), uniform. The helium flux equation uses log10 of it
+Hbeta_snr = [10.0, 500.0]                       # Hbeta peak S/N (amplitude / continuum sigma), log-uniform
+
+[instrument]
+wave_range = [6000.0, 53000.0]                  # observed wavelength limits (Angstrom)
+R = 300                                         # constant resolving power
+pix_per_res = 2                                 # pixels per resolution element (Nyquist sampling)
+sigma_vel = 100.0                               # intrinsic Gaussian sigma of the lines (km/s)
+continuum = {mean = 1.0, std = 1.0}             # flat white-noise continuum
+
+[output]
+version = 'v6'                                          # suffix of every file in the results folder

@@ -10,6 +10,7 @@ dependencies = ["numpy~=2.3",
                 "joblib~=1.5",
                 "matplotlib~=3.10",
                 "scikit-learn~=1.7",
+                "tomlkit>=0.13",
                 "tomli >= 2.0.0 ; python_version < '3.11'"]
 
 classifiers = ["Programming Language :: Python :: 3",

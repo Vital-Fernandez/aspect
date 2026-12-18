@@ -1,4 +1,5 @@
 # Outputs of the examples/synthetic_sample scripts
+examples/synthetic_sample/results/
 examples/synthetic_sample/*.npz
 examples/synthetic_sample/*.png
 

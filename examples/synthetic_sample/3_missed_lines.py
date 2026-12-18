@@ -1,3 +1,4 @@
+import tomllib
 import numpy as np
 import lime
 from pathlib import Path
@@ -5,21 +6,23 @@ from matplotlib import pyplot as plt
 from aspect.io import cfg
 from aspect.zkey import comp_counter
 
-# User inputs
-version = 'v4'
-half_width = 2          # Pixels around the line centre where a detection counts
-data_folder = Path('/home/vital/Repositories/specsy/examples/synthetic_sample')
-output_folder = Path(__file__).parent
+# Sample configuration: file version, noise level and injected lines
+with open(Path(__file__).parent/'synthetic_sample.toml', 'rb') as f:
+    sample_cfg = tomllib.load(f)
+version = sample_cfg['output']['version']
 
-# Saved detection results (from 1_detect_synthetic_sample.py) and catalogue of injected lines
-results = np.load(output_folder/f'synthetic_components_{version}.npz')
+# User inputs
+half_width = 2          # Pixels around the line centre where a detection counts
+results_folder = Path(__file__).parent/'results'
+
+# Saved detection results (from 2_detect_synthetic_sample.py) and catalogue of injected lines
+results = np.load(results_folder/f'synthetic_components_{version}.npz')
 wave, pred_arr, z_true, z_flag = results['wave'], results['pred_arr'], results['z_true'], results['z_flag']
-with open(data_folder/f'synthetic_catalogue_{version}.txt') as file:
+with open(results_folder/f'synthetic_catalogue_{version}.txt') as file:
     rows = [row.split() for row in file if not row.startswith('#')]
 lines_present = [set(rows[i][2].split(',')) for i in results['idcs_spec']]
 
-lines_list = ['H1_1216A', 'H1_4340A', 'H1_4861A', 'O3_4959A', 'O3_5007A', 'H1_6563A', 'S3_9530A',
-              'He1_10832A', 'H1_12822A', 'H1_18756A', 'H1_26259A']
+lines_list = sample_cfg['lines']['list']
 lines_wave = lime.lines_frame(line_list=lines_list).loc[lines_list].wavelength.to_numpy()
 
 # Pixels used by the redshift key
@@ -83,6 +86,6 @@ for ax, (title, selection) in zip(axs, [('All spectra', np.ones(n_spec, bool)), 
     ax.set_title(f'{title}: detected / injected lines')
 
 fig.colorbar(image, ax=axs, label='Detection fraction')
-plot_file = output_folder/f'synthetic_missed_lines_{version}.png'
+plot_file = results_folder/f'synthetic_missed_lines_{version}.png'
 fig.savefig(plot_file, dpi=150)
 print(f'\nPlot saved at {plot_file}')

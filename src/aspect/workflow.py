@@ -6,7 +6,6 @@ import numpy as np
 from aspect.io import read_trained_model, cfg, Aspect_Error, _MODEL_FOLDER
 from aspect.tools import monte_carlo_expansion, white_noise_scale, scale_min_max
 from aspect.plots import plot_comps_detect
-# from matplotlib import pyplot as plt
 from pathlib import Path
 
 

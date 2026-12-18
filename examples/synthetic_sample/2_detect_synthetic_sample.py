@@ -1,4 +1,5 @@
 import time
+import tomllib
 import numpy as np
 import lime
 from pathlib import Path
@@ -89,24 +90,27 @@ def plot_redshift_diagnostic(z_true, z_pixel, z_flux, z_flag, output_address=Non
 
 
 # State the data files
-version = 'v4'
-data_folder = Path('/home/vital/Repositories/specsy/examples/synthetic_sample')
-spectra_file = data_folder/f'synthetic_spectra_{version}.npy'
-catalogue_file = data_folder/f'synthetic_catalogue_{version}.txt'
+# Sample configuration: file version, noise level and injected lines
+with open(Path(__file__).parent/'synthetic_sample.toml', 'rb') as f:
+    sample_cfg = tomllib.load(f)
 
-# Output files are saved in the same folder as this script
-output_folder = Path(__file__).parent
-output_file = output_folder/f'synthetic_components_{version}.npz'
-plot_file = output_folder/f'synthetic_redshift_diagnostic_{version}.png'
+version = sample_cfg['output']['version']
+results_folder = Path(__file__).parent/'results'
+spectra_file = results_folder/f'synthetic_spectra_{version}.npy'
+catalogue_file = results_folder/f'synthetic_catalogue_{version}.txt'
+
+# Output files
+output_file = results_folder/f'synthetic_components_{version}.npz'
+plot_file = results_folder/f'synthetic_redshift_diagnostic_{version}.png'
 
 # User inputs
 n_cores = 12            # Cores for the machine learning model
-n_spectra = 2000        # Number of spectra to treat (None for all the spectra)
+n_spectra = 4000        # Number of spectra to treat (None for all the spectra)
 memory = 2.7              # Maximum memory (GB) per batch of spectra
 chunk_rows = 500        # Box rows per prediction call, each one expands into 100 Monte-Carlo rows (None: no chunks)
 dtype = np.float64      # Float type of the Monte-Carlo cube (np.float32 for less memory)
 seed = 42               # Seed for the random selection of spectra
-sigma_noise = 1.0       # Continuum standard deviation of the synthetic sample (see synthetic_sample.toml)
+sigma_noise = sample_cfg['instrument']['continuum']['std']  # Continuum standard deviation of the sample
 
 # Redshift key inputs (DAWN paper configuration)
 ref_lines = ['H1_1216A', 'H1_4340A', 'H1_4861A', 'O3_4959A', 'O3_5007A', 'H1_6563A', 'S3_9530A',
@@ -127,7 +131,7 @@ print(f'\nInput file: {spectra_file.name} with {flux_matrix.shape[0]} spectra of
 # Random selection of spectra (sorted to preserve the redshift order of the sample)
 if n_spectra is not None:
     rng = np.random.default_rng(seed)
-    idcs_spec = np.sort(rng.choice(flux_matrix.shape[0], size=n_spectra, replace=False))
+    idcs_spec = np.sort(rng.choice(flux_matrix.shape[0], size=min(n_spectra, flux_matrix.shape[0]), replace=False))
     flux_matrix = flux_matrix[idcs_spec]
 else:
     idcs_spec = np.arange(flux_matrix.shape[0])
@@ -138,6 +142,7 @@ model_mgr.chunk_rows = chunk_rows
 model_mgr.dtype = dtype
 
 # Run the detection on all the spectra (the detector prints the time per batch)
+np.random.seed(seed)
 detector = ComponentsDetector()
 detector.detect(flux_matrix, sigma_noise, memory=memory)
 print(f'Script time (selection, detection): {time.time() - script_time:.1f} s')
