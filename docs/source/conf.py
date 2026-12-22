@@ -103,8 +103,8 @@ html_theme = 'sphinx_book_theme'
 html_static_path = ['_static']
 html_css_files = ['custom.css']
 
-html_theme_options = {"logo": {"image_light": "0_resources/images/aspect_log_bright_no_bg.png",
-                               "image_dark":  "0_resources/images/aspect_log_bright_no_bg.png",
+html_theme_options = {"logo": {"image_light": "0_resources/images/aspect_logo_light_transparent.png",
+                               "image_dark":  "0_resources/images/aspect_logo_dark_transparent.png",
                                "alt_text":    "ASPECT Documentation"},
                       "secondary_sidebar_items": [],
                       }

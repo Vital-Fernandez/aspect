@@ -2,7 +2,7 @@
 name = "aspect-stable"
 version = "1.0.dev0"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 license = "GPL-3.0-or-later"
 authors = [{name = "Vital Fernández", email = "vgf@stsci.edu"}]
 description = "Automatic SPEctra Components Tagging"
@@ -10,11 +10,10 @@ dependencies = ["numpy~=2.3",
                 "joblib~=1.5",
                 "matplotlib~=3.10",
                 "scikit-learn~=1.7",
-                "tomlkit>=0.13",
-                "tomli >= 2.0.0 ; python_version < '3.11'"]
+                "tomlkit>=0.13"]
 
 classifiers = ["Programming Language :: Python :: 3",
-               "Programming Language :: Python :: 3.11"]
+               "Programming Language :: Python :: 3.12"]
 
 [build-system]
 requires = ["setuptools>=61.0.0", "wheel"]
@@ -39,7 +38,8 @@ addopts = "-p no:asdf_schema_tester"
 [project.optional-dependencies]
 docs = ["sphinx", "myst-nb",
         "sphinx-book-theme",
-        "sphinx-togglebutton"]
+        "sphinx-togglebutton",
+        "sphinx-autobuild"]
 
 tests = ["pytest~=8.4",
          "pytest-cov~=7.0",

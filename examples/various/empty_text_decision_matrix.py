@@ -1,4 +1,6 @@
-# Adding three spaces between the vertically aligned text columns to match the matrix width
+'''
+Help function to make a .txt based decision matrix
+'''
 
 # List of entries to append to each row
 labels = [
@@ -21,11 +23,7 @@ labels = [
 matrix_11x11 = [[0 for _ in range(len(labels))] for _ in range(len(labels))]
 
 # Format the matrix as a string with each row in square brackets and separated by commas and spaces
-formatted_matrix_11x11 = '\n'.join(
-    ['[{}], #{}'.format(',  '.join(map(str, row)), labels[i]) for i, row in enumerate(matrix_11x11)]
-)
-
-
+formatted_matrix_11x11 = '\n'.join(['[{}], #{}'.format(',  '.join(map(str, row)), labels[i]) for i, row in enumerate(matrix_11x11)])
 max_len = len(labels)
 
 # Create a 2D grid where each column corresponds to one string in the entry_list with 3 spaces separation
