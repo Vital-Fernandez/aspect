@@ -39,7 +39,7 @@ project = 'aspect'
 copyright = '2026, Vital-Fernandez'
 author = 'Vital-Fernandez'
 
-release = "1.0.dev0"
+release = "1.0.0"
 
 # -- General configuration ---------------------------------------------------
 _lib_path = Path(__file__).parents[2]/'src'

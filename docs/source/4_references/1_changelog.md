@@ -1,4 +1,5 @@
 # Changelog
 
-## 1.0.dev0 ASPECT release (17/09/2026)
-- Candidate first release
+## 1.0.0 ASPECT release (22/12/2026)
+- First release
+- Default model classifier_v13_RF (scikit-learn 1.10.0)
