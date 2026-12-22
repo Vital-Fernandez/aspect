@@ -5,7 +5,6 @@ from matplotlib import pyplot as plt, gridspec, colors, rc_context
 from .io import Aspect_Error, cfg
 from .tools import detection_function, stratify_sample
 import matplotlib.patheffects as path_effects
-from lime.plotting.plots import theme
 
 _logger = logging.getLogger("aspect")
 
@@ -45,8 +44,7 @@ def decision_matrix_plot(matrix_arr, output_address=None, categories=None, exclu
     axes_labels = None if matrix_name is None else cfg['decision_matrices'][f'{matrix_name}_labels']
 
     # Start the figure
-    theme.set_style('dark')
-    with rc_context(theme.fig_defaults(cfg_fig)):
+    with rc_context():
 
         # Define colors for values
         cmap = colors.ListedColormap(['white', decision_colors[0], decision_colors[1]])
@@ -110,6 +108,7 @@ def decision_matrix_plot(matrix_arr, output_address=None, categories=None, exclu
 
     return
 
+
 def scatter_plot(fig, ax, x_arr, y_arr, labels_arr, feature_list, color_dict, alpha=0.5, idx_target=None,
                  detection_range=None, ratio_color=None, sn_limits=None):
 
@@ -144,16 +143,14 @@ def scatter_plot(fig, ax, x_arr, y_arr, labels_arr, feature_list, color_dict, al
 
     return
 
+
 def parse_fig_cfg(fig_cfg=None, ax_diag=None, ax_line=None, dtype=None):
 
     # Input configuration updates default
-    theme.set_style('dark')
 
     fig_cfg = fig_cfg if fig_cfg is not None else {'axes.labelsize': 10, 'axes.titlesize': 10,
                                                 'figure.figsize': (12, 6), 'hatch.linewidth': 0.3, 'legend.fontsize': 8,
                                                    }
-    fig_cfg = theme.fig_defaults(fig_cfg)
-
     if dtype == 'classifier':
         ax_diag = {} if ax_diag is None else ax_diag
         ax_diag = {'xlabel': r'$\frac{\sigma_{gas}}{\Delta\lambda_{inst}} = \sigma_{pixels}$ (Gaussian sigma in pixels)',
@@ -280,35 +277,6 @@ def plot_comps_detect(x_arr, y_arr, b_pixels, idx, counts, model, out_type, seg_
     ax.scatter(x_sect, np.ones(x_sect.size), color=colors_new, label='New prediction')
     ax.set_xlabel(r'Wavelength $(\AA)$')
     ax.set_title(msg_scale)
-
-    ax_secondary = ax.twinx()  # Creates a twin y-axis on the right
-    ax_secondary.set_ylim(ax.get_ylim())  # Match the primary y-axis limits
-    ax_secondary.set_yticks([0, 0.5, 1])  # Custom tick positions
-    ax_secondary.set_yticklabels(['Previous\nClassification', 'Present\nClassification', 'Output\nClassification'])
-
-    plt.tight_layout()
-    plt.show()
-
-    return
-
-
-def plot_steps_backUP(spec, y_norm, idx, counts, model_mgr, out_type, seg_pred, old_pred):
-
-    print(idx)
-    x_arr = spec.wave_rest.data[spec.wave_rest.mask]
-    x_sect = x_arr[idx:idx+y_norm.shape[0]]
-    print(f'Idx "{idx}"; counts: {counts}; Output: {model_mgr.medium.number_feature_dict[out_type]} ({out_type})')
-
-    colors_old = [cfg['colors'][model_mgr.medium.number_feature_dict[val]] for val in old_pred]
-    colors_new = [cfg['colors'][model_mgr.medium.number_feature_dict[val]] for val in seg_pred]
-    color_detection = cfg['colors'][model_mgr.medium.number_feature_dict[out_type]]
-
-    fig, ax = plt.subplots()
-    color_detection = cfg['colors'][model_mgr.medium.number_feature_dict[out_type]]
-    ax.step(x_sect, y_norm[:,0], where='mid', color=color_detection, label='Out detection')
-    ax.scatter(x_sect, np.zeros(x_sect.size), color=colors_old, label='Old prediction')
-    ax.scatter(x_sect, np.ones(x_sect.size), color=colors_new, label='New prediction')
-    ax.set_xlabel(r'Wavelength $(\AA)$')
 
     ax_secondary = ax.twinx()  # Creates a twin y-axis on the right
     ax_secondary.set_ylim(ax.get_ylim())  # Match the primary y-axis limits

@@ -1,7 +1,7 @@
 import logging
 import numpy as np
 from .io import Aspect_Error
-from lime.fitting.lines import gaussian_model
+# from lime.fitting.lines import gaussian_model
 from matplotlib import pyplot as plt
 
 # Log variable
@@ -9,17 +9,41 @@ _logger = logging.getLogger('aspect')
 np.random.seed(42)
 
 
-def monte_carlo_expansion(flux_array, err_array, n_mc, n_pixels):
+def gaussian_model(x, amp, center, sigma):
+    """1-d gaussian curve : gaussian(x, amp, cen, wid)"""
+    return amp * np.exp(-0.5 * (((x-center)/sigma) * ((x-center)/sigma)))
+
+
+
+def res_power_approx(wavelength_arr):
+
+    """
+    Estimate the spectral resolving power R = λ / Δλ from a wavelength array, assuming the resolution element is
+    Nyquist-sampled by 2 pixels: R ≈ λ / (2 * Δλ_pixel). The last pixel repeats the second-to-last dispersion.
+    Copy of the LiMe function (lime.tools.res_power_approx).
+    """
+
+    delta_lambda = np.ediff1d(wavelength_arr, to_end=0)
+    delta_lambda[-1] = delta_lambda[-2]
+    return wavelength_arr / (2 * delta_lambda)
+
+
+def monte_carlo_expansion(flux_array, err_array, n_mc, n_pixels, dtype=np.float64, seed=None):
 
     # Get the noise parameter from the observations uncertainty on a constant scalar
     noise_scale = err_array if np.isscalar(err_array) else err_array[:, -n_pixels:][..., None]
 
-    # Generate error matrix only for the flux features
-    noise_array = np.empty((flux_array.shape[0], flux_array.shape[1], n_mc))
-    noise_array[:, -n_pixels:] = np.random.normal(0, noise_scale, size=(flux_array.shape[0], n_pixels, n_mc))
+    # Fast float32 generator, seeded from the numpy global state so np.random.seed still reproduces the results
+    rng = np.random.default_rng(np.random.randint(2**31) if seed is None else seed)
+    noise_array = rng.standard_normal((flux_array.shape[0], n_pixels, n_mc), dtype=np.float32)
+    noise_array *= noise_scale
 
-    # Add noise to observation for (intervals, max_box_size + scale_features, monte_carlo_steps array)
-    mc_flux = flux_array[:, :, np.newaxis] + noise_array
+    # Copy the observation for (intervals, max_box_size + scale_features, monte_carlo_steps array)
+    mc_flux = np.empty((flux_array.shape[0], flux_array.shape[1], n_mc), dtype=dtype)
+    mc_flux[:] = flux_array[:, :, np.newaxis]
+
+    # Add the noise only to the flux features
+    mc_flux[:, -n_pixels:] += noise_array
 
     return mc_flux
 

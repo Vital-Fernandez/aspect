@@ -1,0 +1,19 @@
+# Outputs of the examples/synthetic_sample scripts
+examples/synthetic_sample/results/
+examples/synthetic_sample/*.npz
+examples/synthetic_sample/*.png
+
+# Local and build files
+__pycache__/
+*.egg-info/
+.vscode/
+
+# Sphinx documentation build
+docs/build/
+examples/doc_notebooks/
+
+# Large results and training data (not committed)
+training/*/results/outputs/
+examples/samples/*/results/
+examples/samples/*/outputs/
+examples/various/logo_preview.png

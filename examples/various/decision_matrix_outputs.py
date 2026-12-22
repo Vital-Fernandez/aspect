@@ -29,15 +29,6 @@ def pairwise_decision_results(M, labels, dict_comps):
 
             print(f'{dict_comps[idx_categ]} vs {dict_comps[idj_categ]} = {out_comp} {msg}')
 
-        # a, b = labels[i], labels[j]
-        # if M[i, j] > M[j, i]:
-        #     winner = a
-        # elif M[i, j] < M[j, i]:
-        #     winner = b
-        # else:
-        #     winner = "Tie"
-        # print(f"Input: {a} vs {b} -> Result: {winner}")
-
     return
 
 

@@ -27,7 +27,7 @@ df_selection.insert(14, 'zxor', np.nan)
 df_selection.insert(14, 'capers_flag', np.nan)
 
 # Save the file
-fname = './aspect_DAWN_prism_v5_flags1-2-3_selection.csv'
+fname = './inputs/aspect_DAWN_prism_v5_flags1-2-3_selection.csv'
 lime.save_frame(fname, df_selection)
 
 # Histogram with the redshifts
@@ -37,7 +37,6 @@ ax.set_xlabel('Redshift $z$')
 ax.set_ylabel('Number of objects')
 ax.set_title(f'JWST DAWN spectra selection (N = {df_selection.index.size}/{df.index.size})')
 plt.tight_layout()
-# plt.show()
 plt.savefig('./DAWN_prism_v3_selection.png')
 
 
