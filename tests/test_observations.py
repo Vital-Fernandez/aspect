@@ -1,9 +1,10 @@
 """
 Detection on three observed spectra, compared with the pixel tags saved by LiMe with
-lime.Spectrum.save_spectrum(include_comps=True). The results belong to the classifier_v12_RF model, which these tests
-load explicitly, so they do not change with the default model. The files are in tests/baseline/classifier_v12_RF.
+lime.Spectrum.save_spectrum(include_comps=True). The results belong to the classifier_v13_RF model, which these tests
+load explicitly, so they do not change with the default model. The files are in tests/baseline/classifier_v13_RF.
 
-The files were not made with a fixed random seed, so the comparison has tolerances. LiMe is not needed.
+The files were made with the detection seed below (42) from the spectra of the previous baseline, but the comparison has
+tolerances for other random draws and scikit-learn builds. LiMe is not needed.
 """
 
 from pathlib import Path
@@ -15,7 +16,7 @@ import pytest
 from aspect import SpectrumDetector
 from aspect.io import _MODEL_FOLDER, cfg
 
-MODEL = 'classifier_v12_RF'
+MODEL = 'classifier_v13_RF'
 MODEL_ADDRESS = _MODEL_FOLDER / cfg['models'][MODEL]
 BASELINE_FOLDER = Path(__file__).parent / 'baseline' / MODEL
 SEED = 42

@@ -105,7 +105,7 @@ def components_trainer(model_label, x_arr, y_arr, fit_cfg, list_labels, output_f
     print(f'- completed ({end_time} minutes)')
 
     # Save the trained model and configuration
-    output_folder = Path(output_folder)/'results'
+    output_folder = Path(output_folder)
     output_folder.mkdir(parents=True, exist_ok=True)
     joblib.dump(ml_function, model_address)
 

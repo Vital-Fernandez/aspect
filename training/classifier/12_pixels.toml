@@ -1,20 +1,18 @@
 [meta]
-version = '12_pixels_v12'
+version = '12_pixels_v13'
 results_folder = '/home/vital/Astrodata/aspect/medium_box'
 #results_folder = 'D:\astro_data\aspect\medium_box'
 scale = 'min-max-log'
 name = '12_pixels'
-#algorithm='randomforest'
-algorithm='MLP'
+algorithm='randomforest'
 
-[properties_12_pixels_v12]
+[properties_12_pixels_v13]
 
 # Global
 box_pixels = 12
 n_sigma = 6
 err_n_sigma = 4
 categories = ['white-noise', 'continuum', 'cosmic-ray', 'emission', 'doublet-em', 'dead-pixel', 'absorption', 'doublet-abs']
-#categories = ['white-noise', 'continuum', 'cosmic-ray', 'emission', 'dead-pixel', 'absorption', 'doublet-abs']
 
 # Resolution ratio (line sigma / instrument resolution) parameters
 res_ratio_min = 0.1
@@ -80,7 +78,7 @@ doublet_abs.'max_int_ratio' = 500
 doublet_abs.'max_separation' = 3
 doublet_abs.'discrepancy_factors' = [0.7, 3]
 
-[randomforest_12_pixels_v12]
+[randomforest_12_pixels_v13]
 box_size = 12
 sample_size = 700000
 test_sample_size_fraction = 0.1

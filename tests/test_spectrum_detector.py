@@ -6,10 +6,13 @@ has the attributes the detector reads (wave, wave_rest, flux and err_flux as num
 from pathlib import Path
 from types import SimpleNamespace
 
+import joblib
 import numpy as np
 import pytest
 
 from aspect import ComponentsDetector, SpectrumDetector
+from aspect.io import _MODEL_FOLDER, cfg
+from aspect.workflow import DEFAULT_MODEL_ADDRESS, ModelManager
 
 SPECTRA_FILE = next((Path(__file__).parent / 'baseline').glob('synthetic_spectra_*.npy'))
 SEED = 42
@@ -103,3 +106,22 @@ def test_rest_wavelength_limits(arrays):
     outside = (wave <= w_lim[0]) | (wave >= w_lim[1])
     assert not detector.pred_arr[outside].any() and not detector.conf_arr[outside].any()
     assert detector.pred_arr[~outside].any()
+
+
+def test_default_model_matches_config():
+
+    # The model loaded by default is the one named by default_model in aspect.toml
+    default_key = cfg['metadata']['default_model']
+    assert default_key in cfg['models']
+
+    expected_address = _MODEL_FOLDER / cfg['models'][default_key]
+    assert DEFAULT_MODEL_ADDRESS == expected_address
+    assert expected_address.is_file() and expected_address.with_suffix('.toml').is_file()
+
+    # The loaded estimator is the one saved in that file
+    manager = ModelManager()
+    saved = joblib.load(expected_address)
+    assert manager.model_address == expected_address
+    assert type(manager.medium.predictor) is type(saved)
+    assert {k: v for k, v in manager.medium.predictor.get_params().items() if k not in ('n_jobs', 'verbose')} == \
+           {k: v for k, v in saved.get_params().items() if k not in ('n_jobs', 'verbose')}

@@ -26,12 +26,13 @@ from sklearn.model_selection import train_test_split
 
 # ---------------------------------------------------------------- Configuration
 
-cfg_file = '12_pixels.toml'
+cfg_file = Path(__file__).resolve().parent / '12_pixels.toml'
 sample_cfg = aspect.load_cfg(cfg_file)
 
 version = sample_cfg['meta']['version']
 norm = sample_cfg['meta']['scale']
-output_folder = Path(sample_cfg['meta']['results_folder'])
+output_folder = Path(__file__).resolve().parent / 'results' / 'outputs'
+output_folder.mkdir(parents=True, exist_ok=True)
 
 rf_cfg = sample_cfg[f'randomforest_{version}']
 

@@ -188,15 +188,29 @@ class ModelManager:
         # Default values
         self.model_address = DEFAULT_MODEL_ADDRESS if model_address is None else Path(model_address)
 
-        # Load the model
-        self.medium = DetectionModel(self.model_address, n_jobs)
+        # The model is loaded the first time it is needed, so importing aspect does not read it
+        self._n_jobs = n_jobs
+        self._medium = None
         self.large = None
 
-        # Largest reference model parameters
-        self.b_pixels_max = self.medium.b_pixels
-        self.b_pixels_max_range = self.medium.pixels_range
-
         return
+
+    @property
+    def medium(self):
+
+        if self._medium is None:
+            self._medium = DetectionModel(self.model_address, self._n_jobs)
+
+        return self._medium
+
+    @property
+    def b_pixels_max(self):
+        """Largest reference model box size"""
+        return self.medium.b_pixels
+
+    @property
+    def b_pixels_max_range(self):
+        return self.medium.pixels_range
 
     def reload_model(self, model_address=None, model_key=None, n_jobs=None):
 

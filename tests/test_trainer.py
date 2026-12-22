@@ -63,7 +63,7 @@ def test_trainer_classification(tmp_path):
     assert model.predict(x_arr[:5]).shape == (5,)
 
     # The diagnostics are saved as numbers
-    saved = read_toml(tmp_path / 'results' / 'model.toml')
+    saved = read_toml(tmp_path / 'model.toml')
     results = saved['resuts']
     assert all(isinstance(results[key], float) for key in ('f1', 'precision', 'Recall', 'fit_time'))
     assert np.asarray(results['confusion_matrix']).shape == (2, 2)
@@ -82,6 +82,6 @@ def test_trainer_regression(tmp_path, monkeypatch):
     plt.close('all')
 
     assert (tmp_path / 'model.joblib').is_file()
-    results = read_toml(tmp_path / 'results' / 'model.toml')['results']
+    results = read_toml(tmp_path / 'model.toml')['results']
     assert set(results) >= {'r2', 'rmse', 'mae', 'median_ae', 'nrmse', 'nmae', 'fit_time', 'prediction_time'}
     assert all(isinstance(value, float) for value in results.values())

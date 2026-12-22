@@ -58,7 +58,7 @@ def store_line(x_arr, y_arr, class_name, i_line, synth_line, x_cord, y_cord, box
     return i_line + 1
 
 # Load sample
-cfg_file = '12_pixels_flux.toml'
+cfg_file = Path(__file__).resolve().parent / '12_pixels_flux.toml'
 sample_cfg = aspect.load_cfg(cfg_file)
 params = sample_cfg[f'reference_sample']
 norm = sample_cfg['meta']['scale']
@@ -69,7 +69,7 @@ science_type = sample_cfg['meta'].get('target_science')
 categories = params['categories']
 category_check = {item: item in categories for item in aspect_categories}
 
-output_folder = Path(sample_cfg['meta']['results_folder'])
+output_folder = Path(__file__).resolve().parent / 'results' / 'outputs'
 output_folder.mkdir(parents=True, exist_ok=True)
 
 # Grid parameters

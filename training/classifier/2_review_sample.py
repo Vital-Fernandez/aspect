@@ -4,15 +4,15 @@ from pathlib import Path
 from matplotlib import pyplot as plt, colors
 
 # Configuration
-cfg_file = '12_pixels.toml' # '24_pixels.toml'
+cfg_file = Path(__file__).resolve().parent / '12_pixels.toml' # '24_pixels.toml'
 sample_cfg = aspect.load_cfg(cfg_file)
 version = sample_cfg['meta']['version']
 norm = sample_cfg['meta']['scale']
-output_folder = Path(sample_cfg['meta']['results_folder'])
+output_folder = Path(__file__).resolve().parent / 'results' / 'outputs'
 science_type = sample_cfg['meta'].get('target_science')
 
 # Read the sample files:
-y_arr = np.loadtxt(output_folder/f'pred_array_{norm}_{version}.txt')
+y_arr = np.loadtxt(output_folder/f'pred_array_{norm}_{version}.txt', dtype=str)
 data_matrix = np.loadtxt(output_folder/f'data_array_{norm}_{version}.txt', delimiter=',')
 
 # Classifier
@@ -30,9 +30,7 @@ else:
 
     idcs_limit = 5000
     ycoords, xcoords, fluxoords = data_matrix[:,0][:idcs_limit], data_matrix[:,1][:idcs_limit], y_arr[:idcs_limit]
-    # fluxoords = np.log10(data_matrix[:, 5][:idcs_limit])/4 - fluxoords
 
-    # sc = ax.scatter(xcoords, ycoords, c=fluxoords, cmap='magma', norm=colors.LogNorm())
     sc = ax.scatter(xcoords, ycoords, c=fluxoords, cmap='magma')
     cbar = plt.colorbar(sc)
     ax.set_yscale('log')
